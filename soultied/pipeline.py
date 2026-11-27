@@ -61,7 +61,7 @@ def explained_for(place_id: str | None) -> set[str]:
 
 
 def draft(base: str, context: str, kind: str, country: str | None = None, public: bool = False,
-          place_id: str | None = None, use_ai: bool = True) -> dict:
+          place_id: str | None = None, use_ai: bool = True, must_include: list[str] | None = None) -> dict:
     """Try AI adaptation (max 2 attempts), lint each, fall back to the approved template."""
     explained = explained_for(place_id)
     notes: list[str] = []
@@ -85,6 +85,9 @@ def draft(base: str, context: str, kind: str, country: str | None = None, public
                 log("warn", "llm_error", f"AI error drafting {kind}: {str(e)[:120]}", place_id)
                 break
             res = linter.lint(out["text"], kind, country, public, explained)
+            missing = [f for f in (must_include or []) if f.lower() not in out["text"].lower()]
+            if missing:
+                res.add("dropped_fact", "fail", f"AI dropped a required fact: {missing[0]!r}.")
             if res.ok:
                 return {"text": out["text"], "origin": "ai", "lint": res.as_dict(), "notes": notes,
                         "provider": out["provider"]}

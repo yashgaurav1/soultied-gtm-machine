@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from . import clock, db, pipeline, templates as T, tz
+from . import clock, config, db, pipeline, templates as T, tz
 from .clock import log
 from .seat import fire_streak, place, schedule, user
 
@@ -45,7 +45,9 @@ def on_limit_reached(e: dict) -> dict:
     if not ch:
         return {"offer": False, "reason": "no consent"}
     ctx = f"moment: {limit}; both partners active this week; country: {u['country']}"
-    d = pipeline.draft(base, ctx, ch if ch == "email" else "email", u["country"], place_id=pid)
+    p_ = config.PRICING["IN" if u["country"] == "IN" else "GLOBAL"]
+    must = ["One of you pays, you both get it", p_["monthly"].split(" ")[0], p_["yearly"].split(" ")[0]]
+    d = pipeline.draft(base, ctx, ch if ch == "email" else "email", u["country"], place_id=pid, must_include=must)
     send = pipeline.cap_send_time(u["user_id"], u["timezone"], tz.deliver_at(clock.now(), u["timezone"]))
     pipeline.enqueue("GROW", "plus_offer", title, d,
                      f"Both partners active and they just hit a shared limit ({limit.replace('_', ' ')}). "

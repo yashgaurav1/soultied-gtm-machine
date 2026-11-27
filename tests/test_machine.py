@@ -22,6 +22,7 @@ def ev(event, place, user, country="IN", tzname="Asia/Kolkata", consent=None, at
 
 class Base(unittest.TestCase):
     def setUp(self):
+        config.LLM_PROVIDER = "mock"      # tests never call a live AI, even with a key in .env
         db.use(":memory:")
         llm.FAULTS.clear()
         if pipeline.OUTBOX.exists():
@@ -335,3 +336,29 @@ class TestBatchApproval(Base):
         statuses = {q["place_id"] or q["stage"]: q["status"] for q in db.q("SELECT * FROM queue WHERE status != 'auto'")}
         self.assertEqual(statuses["FIND"], "pending")      # public reply never batch-approved
         self.assertIn(db.one("SELECT status FROM queue WHERE place_id='plc_b2' AND kind='waiting_nudge_6h'")["status"], ("pending",))
+
+
+class TestCutOffReplies(Base):
+    def test_truncated_gemini_reply_is_discarded(self):
+        orig = (llm._post, config.LLM_PROVIDER)
+        llm._post = lambda url, h, b: {"candidates": [{"content": {"parts": [{"text": "You two just finished your fourth movie night this"}]},
+                                                       "finishReason": "MAX_TOKENS"}], "usageMetadata": {}}
+        config.LLM_PROVIDER = "gemini"
+        try:
+            with self.assertRaises(llm.LLMError):
+                llm.complete("adapt", "BASE COPY:\nx\nCONTEXT:\ny")
+        finally:
+            llm._post, config.LLM_PROVIDER = orig
+
+    def test_offer_that_drops_the_price_falls_back(self):
+        orig = (llm._post, config.LLM_PROVIDER)
+        llm._post = lambda url, h, b: {"candidates": [{"content": {"parts": [{"text": "You hit the movie limit. Plus has more nights."}]},
+                                                       "finishReason": "STOP"}], "usageMetadata": {}}
+        config.LLM_PROVIDER = "gemini"
+        try:
+            _c, _t, base = T.plus_offer("movie_nights", "US")
+            d = pipeline.draft(base, "ctx", "email", "US", must_include=["One of you pays, you both get it", "$3.99", "$29.99"])
+            self.assertEqual(d["origin"], "fallback")
+            self.assertIn("$3.99", d["text"])
+        finally:
+            llm._post, config.LLM_PROVIDER = orig

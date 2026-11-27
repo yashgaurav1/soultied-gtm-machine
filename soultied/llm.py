@@ -85,15 +85,19 @@ def _gemini(system: str, prompt: str, json_mode: bool, max_tokens: int) -> tuple
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": max_tokens},
+        # thinking models count their reasoning in the output budget: leave room for it
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": max_tokens + 3000},
     }
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
     data = _post(url, {"Content-Type": "application/json", "x-goog-api-key": config.GEMINI_API_KEY}, body)
     try:
-        text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+        cand = data["candidates"][0]
+        text = "".join(p.get("text", "") for p in cand["content"]["parts"] if not p.get("thought"))
     except (KeyError, IndexError) as e:
         raise LLMError(f"Unexpected Gemini response: {str(data)[:200]}") from e
+    if cand.get("finishReason") not in (None, "STOP"):
+        raise LLMError(f"Gemini stopped early ({cand.get('finishReason')}); reply discarded")
     u = data.get("usageMetadata", {})
     return text, int(u.get("promptTokenCount", 0)), int(u.get("candidatesTokenCount", 0))
 
@@ -104,6 +108,8 @@ def _claude(system: str, prompt: str, json_mode: bool, max_tokens: int) -> tuple
     data = _post("https://api.anthropic.com/v1/messages",
                  {"Content-Type": "application/json", "x-api-key": config.ANTHROPIC_API_KEY,
                   "anthropic-version": "2023-06-01"}, body)
+    if data.get("stop_reason") == "max_tokens":
+        raise LLMError("Claude reply was cut off; discarded")
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
     u = data.get("usage", {})
     return text, int(u.get("input_tokens", 0)), int(u.get("output_tokens", 0))

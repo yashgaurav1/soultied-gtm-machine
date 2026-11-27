@@ -259,7 +259,8 @@ def job_ritual(job: dict) -> None:
     if kind == "push" and len(base) > 160:
         base = base[:157].rsplit(" ", 1)[0] + "…"
     ctx = f"ritual: {r}; plan: {p['plan_mode']}; day of first week; both partners in the room"
-    d = pipeline.draft(base, ctx, kind, u["country"], place_id=pid)
+    must = [tz.label(clock.parse(data["slot"]), u["timezone"])] if r == "movie_live" else None
+    d = pipeline.draft(base, ctx, kind, u["country"], place_id=pid, must_include=must)
     send = max(clock.parse(job["due_at"]), clock.now())
     send = tz.deliver_at(send, u["timezone"])
     why = {"first_letter": "First shared ritual, timed to a window when both are free.",
