@@ -31,7 +31,7 @@ PORT = int(os.environ.get("SOULTIED_PORT", "8787"))
 
 # LLM provider: "gemini" | "claude" | "mock". Auto-picks gemini/claude if a key is set.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip().strip('"').removeprefix("models/")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
 _provider = os.environ.get("LLM_PROVIDER", "").lower()
