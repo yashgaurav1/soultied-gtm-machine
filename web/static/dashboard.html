@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soultied · GTM machine</title>
+<style>
+@font-face { font-family: 'Pixelify Sans'; src: url('/static/fonts/PixelifySans-Medium.ttf') format('truetype'); font-display: block; }
+:root {
+  --ink:#2B1E1C; --paper:#F4E8D0; --paper-light:#FFF8EA; --terracotta:#B8674F; --sage:#8A9A72;
+  --butter:#E2B359; --cocoa:#7A5A48; --starlight:#1B1F3A;
+  --b: 3px solid var(--ink); --shadow: 5px 5px 0 var(--ink);
+}
+* { box-sizing: border-box; border-radius: 0 !important; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Pixelify Sans', monospace; font-size: 15px; }
+button, textarea, input, select { font-family: inherit; font-size: 14px; color: var(--ink); }
+h1, h2, h3 { font-weight: 500; margin: 0; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 18px 22px 40px; }
+header { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
+header .room { width: 168px; height: 105px; border: var(--b); box-shadow: var(--shadow); background: var(--paper-light); flex: none; image-rendering: pixelated; }
+header .room img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+header h1 { font-size: 30px; letter-spacing: .5px; }
+header .sub { color: var(--cocoa); margin-top: 4px; font-size: 15px; }
+header .meta { margin-left: auto; text-align: right; display: grid; gap: 6px; }
+.pill { display: inline-block; border: 2px solid var(--ink); padding: 2px 8px; background: var(--paper-light); font-size: 13px; }
+.pill.ai { background: var(--sage); color: var(--paper-light); }
+.pill.warn { background: var(--butter); }
+.pill.bad { background: var(--terracotta); color: var(--paper-light); }
+.box { background: var(--paper-light); border: var(--b); box-shadow: var(--shadow); padding: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi .n { font-size: 30px; line-height: 1.1; }
+.kpi .l { font-size: 13px; color: var(--cocoa); margin-top: 2px; }
+.kpi.hl { background: var(--butter); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.tabs { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+.tab { border: var(--b); background: var(--paper-light); padding: 5px 12px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.tab.on { background: var(--ink); color: var(--paper-light); }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.sec-h h2 { font-size: 21px; }
+.sec-h .hint { color: var(--cocoa); font-size: 13px; }
+.item { background: var(--paper-light); border: var(--b); box-shadow: var(--shadow); padding: 14px 14px 12px; margin-bottom: 16px; }
+.item.flag { background: #FBEBD9; border-color: var(--terracotta); box-shadow: 5px 5px 0 var(--terracotta); }
+.item .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.stage { padding: 2px 8px; color: var(--paper-light); font-size: 13px; }
+.stage.SEAT { background: var(--terracotta); } .stage.FIND { background: var(--starlight); } .stage.GROW { background: var(--sage); }
+.item .title { font-size: 17px; }
+.item .to { margin-left: auto; font-size: 13px; color: var(--cocoa); }
+.body { white-space: pre-wrap; line-height: 1.45; background: var(--paper); border: 2px solid var(--ink); padding: 10px 12px; font-size: 15px; }
+textarea.body { width: 100%; min-height: 130px; resize: vertical; }
+.why { margin-top: 8px; font-size: 13px; color: var(--cocoa); line-height: 1.4; }
+.why b { color: var(--ink); font-weight: 500; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chip { font-size: 12px; border: 2px solid var(--ink); padding: 1px 6px; background: var(--paper); }
+.chip.fail { background: var(--terracotta); color: var(--paper-light); }
+.chip.warn { background: var(--butter); }
+.chip.ok { background: var(--sage); color: var(--paper-light); }
+.actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+.btn { border: var(--b); background: var(--paper-light); padding: 6px 14px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.btn:active { transform: translate(3px,3px); box-shadow: none; }
+.btn.go { background: var(--sage); color: var(--paper-light); }
+.btn.no { background: var(--paper); }
+.btn.ed { background: var(--butter); }
+.btn.dark { background: var(--ink); color: var(--paper-light); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.status { font-size: 13px; padding: 2px 8px; border: 2px solid var(--ink); }
+.status.sent { background: var(--sage); color: var(--paper-light); } .status.approved { background: var(--butter); }
+.status.rejected, .status.withdrawn { background: var(--paper); color: var(--cocoa); text-decoration: line-through; }
+.cards { display: flex; gap: 8px; margin-top: 10px; }
+.cards img { width: 110px; border: 2px solid var(--ink); background: var(--paper); }
+.post { font-size: 13px; margin-bottom: 8px; color: var(--cocoa); }
+.post a { color: var(--starlight); }
+.side { display: grid; gap: 18px; }
+.log { max-height: 430px; overflow: auto; font-size: 13px; line-height: 1.35; }
+.log .row { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 5px 0; border-bottom: 2px dotted #D9C8A6; }
+.tag { font-size: 11px; padding: 1px 5px; border: 2px solid var(--ink); align-self: start; text-align: center; background: var(--paper); }
+.tag.privacy_skip, .tag.lint_fail, .tag.lint_fallback, .tag.llm_timeout, .tag.do_not_engage, .tag.bad_event { background: var(--terracotta); color: var(--paper-light); }
+.tag.duplicate, .tag.out_of_order, .tag.no_offer, .tag.cancelled, .tag.skipped { background: var(--butter); }
+.tag.async_switch, .tag.milestone, .tag.sent, .tag.approved { background: var(--sage); color: var(--paper-light); }
+.tag.scheduled, .tag.queued, .tag.published { background: var(--paper-light); }
+.ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ctrl .btn { text-align: left; font-size: 13px; }
+.ctrl .full { grid-column: 1 / -1; }
+.sig { font-size: 13px; padding: 6px 0; border-bottom: 2px dotted #D9C8A6; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.sig .r { font-size: 11px; padding: 1px 6px; border: 2px solid var(--ink); }
+.sig .r.draft { background: var(--sage); color: var(--paper-light); } .sig .r.do_not_engage { background: var(--terracotta); color: var(--paper-light); }
+input.f, textarea.f { width: 100%; border: 2px solid var(--ink); background: var(--paper); padding: 6px 8px; margin-bottom: 8px; }
+details summary { cursor: pointer; }
+.empty { color: var(--cocoa); padding: 18px; text-align: center; border: 2px dashed var(--cocoa); }
+#caption { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); max-width: 1100px; width: calc(100% - 80px);
+  background: var(--starlight); color: var(--paper-light); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink);
+  padding: 14px 20px; font-size: 22px; line-height: 1.3; display: none; z-index: 50; }
+#caption small { display: block; color: var(--butter); font-size: 15px; margin-bottom: 4px; }
+.toast { position: fixed; right: 24px; top: 24px; background: var(--ink); color: var(--paper-light); padding: 10px 14px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--butter); display: none; z-index: 60; }
+.hl-flash { animation: fl 1.2s ease 2; }
+@keyframes fl { 50% { box-shadow: 0 0 0 6px var(--butter); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="room"><img src="/static/room.svg" alt="Pixel room with two characters on a couch"></div>
+    <div>
+      <h1>Soultied · go-to-market machine</h1>
+      <div class="sub">Two seats, one room. Every message below waits for you: approve, edit or reject.</div>
+    </div>
+    <div class="meta">
+      <div><span class="pill" id="clock">…</span> <span class="pill ai" id="provider">AI</span></div>
+      <div><span class="pill" id="spend">AI spend ₹0 / ₹800</span> <span class="pill warn" id="minutes">~0 min to clear</span></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <main>
+      <div class="sec-h"><h2>Approval queue</h2><span class="hint">Nothing posts or contacts anyone until you approve it.</span></div>
+      <div class="tabs" id="tabs"></div>
+      <div id="bulk" style="margin:-2px 0 14px"></div>
+      <div id="queue"></div>
+      <details class="box" style="margin-top:6px"><summary><b>Published automatically</b> · pre-approved invite previews (shown on the join link, contact nobody)</summary><div id="auto" style="margin-top:10px"></div></details>
+    </main>
+    <aside class="side">
+      <div class="box">
+        <div class="sec-h"><h2>Run the machine</h2><span class="hint">mock events · Starter Pack format</span></div>
+        <div class="ctrl">
+          <button class="btn dark full" data-sim="seed" id="b-seed">▶ Seed couples (IN · US · UK · CA)</button>
+          <button class="btn" data-adv="6" id="b-adv6">⏩ Fast-forward 6 hours</button>
+          <button class="btn" data-adv="24" id="b-adv24">⏩ Fast-forward 1 day</button>
+          <button class="btn" data-sc="1" id="b-s1">1 · Consent off</button>
+          <button class="btn" data-sc="2" id="b-s2">2 · Duplicate webhooks</button>
+          <button class="btn" data-sc="3" id="b-s3">3 · Clocks never meet</button>
+          <button class="btn" data-sc="4" id="b-s4">4 · AI goes off-brand</button>
+          <button class="btn" data-sim="find" id="b-find">Find: score public posts</button>
+          <button class="btn" data-sim="live_find" id="b-live">Find: fetch live (open APIs)</button>
+          <button class="btn no full" data-sim="reset" id="b-reset">Reset demo data</button>
+        </div>
+      </div>
+      <div class="box">
+        <div class="sec-h"><h2>Last webhook in</h2><span class="hint">POST /webhook/events · Starter Pack JSON</span></div>
+        <pre id="lastev" style="margin:0;font-size:12px;line-height:1.35;background:var(--paper);border:2px solid var(--ink);padding:8px;white-space:pre-wrap;max-height:190px;overflow:auto">No events yet.</pre>
+      </div>
+      <div class="box">
+        <div class="sec-h"><h2>Machine log</h2><span class="hint">every skip and fallback is visible</span></div>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="box">
+        <div class="sec-h"><h2>Public signals</h2><span class="hint">public posts only · no profiles kept</span></div>
+        <div id="signals"></div>
+        <details style="margin-top:10px"><summary>Paste a public thread you found</summary>
+          <div style="margin-top:8px">
+            <input class="f" id="p-url" placeholder="Link to the public post">
+            <input class="f" id="p-comm" placeholder="Community, e.g. r/LongDistance">
+            <input class="f" id="p-title" placeholder="Post title">
+            <textarea class="f" id="p-text" rows="3" placeholder="Post text"></textarea>
+            <button class="btn dark" id="p-go">Score and draft a reply</button>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="caption"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = null, tab = 'pending', editing = new Set();
+const KIND = {invite_preview:'Invite preview', waiting_nudge_6h:'Waiting room · +6h', waiting_nudge_24h:'Waiting room · +24h',
+  waiting_nudge_48h:'Waiting room · +48h', ritual_first_letter:'First week · letter', ritual_movie_live:'First week · movie night',
+  ritual_fire:'First week · day 3', ritual_async_plan:'First week · async plan', ritual_async_voice:'First week · voice note',
+  ritual_async_doodle:'First week · doodle', plus_offer:'Plus offer', win_back:'Quiet week', referral:'Couple invites couple',
+  public_reply:'Public reply draft', carousel:'Carousel draft'};
+const ORIGIN = {ai:'AI-adapted', template:'Approved template', fallback:'Fallback template · FLAGGED'};
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2200); }
+window.demoCaption = (title, text) => { const c=$('#caption'); if(!text){c.style.display='none';return;} c.innerHTML=(title?`<small>${esc(title)}</small>`:'')+esc(text); c.style.display='block'; };
+
+async function api(path, body){ const r = await fetch(path, {method: body===undefined?'GET':'POST', headers:{'Content-Type':'application/json'}, body: body===undefined?undefined:JSON.stringify(body)}); return r.json(); }
+
+function kpis(f, o){
+  const t = [
+    ['Rooms built', f.places_built], ['Second seat filled', f.seated], ['Filled within 72h', f.seated_72h],
+    ['Join rate', f.join_rate + '%'], ['Both back in week 2', f.wk2_both_back], ['Waiting for you', o.pending, true],
+    ['Blocked or caught', o.privacy_skips + o.duplicates + o.lint_catches + o.do_not_engage]];
+  $('#kpis').innerHTML = t.map(([l,n,h]) => `<div class="box kpi ${h?'hl':''}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function lintChips(l){
+  if(!l || !l.issues) return '';
+  const fails = l.issues.filter(i=>i.severity==='fail');
+  let h = l.ok ? `<span class="chip ok">✓ brand linter passed</span>` : `<span class="chip fail">✗ linter: ${fails.length} problem(s)</span>`;
+  h += l.issues.map(i => `<span class="chip ${i.severity==='fail'?'fail':(i.severity==='warn'?'warn':'')}" title="${esc(i.detail)}">${esc(i.code)}: ${esc(i.detail)}</span>`).join('');
+  return h;
+}
+
+function itemHTML(q){
+  const ex = q.extra || {}, flag = ex.flag;
+  const isEdit = editing.has(q.id);
+  const done = q.status !== 'pending';
+  const post = q.stage==='FIND' && ex.url ? `<div class="post">Replying to: “${esc(ex.post)}” · <a href="${esc(ex.url)}" target="_blank" rel="noopener">open thread</a></div>` : '';
+  const cards = (ex.cards||[]).map(c=>`<img src="${esc(c)}" alt="carousel card">`).join('');
+  const notes = (ex.notes||[]).length ? `<div class="why"><b>What happened:</b> ${esc(ex.notes.join(' · '))}</div>` : '';
+  const share = ex.share_text ? `<div class="why"><b>Share message the builder gets:</b> ${esc(ex.share_text)}</div>` : '';
+  const to = q.recipient_local && q.channel!=='join_page' ? `${esc(q.channel)} · arrives ${esc(q.recipient_local)}` : esc(q.channel||'');
+  return `<div class="item ${flag?'flag':''}" id="q${q.id}">
+    <div class="top"><span class="stage ${q.stage}">${q.stage}</span><span class="title">${esc(KIND[q.kind]||q.kind)}</span>
+      <span class="pill ${q.origin==='fallback'?'bad':(q.origin==='ai'?'ai':'')}">${esc(ORIGIN[q.origin]||q.origin)}${ex.provider&&q.origin==='ai'?' · '+esc(ex.provider):''}</span>
+      ${done?`<span class="status ${q.status}">${q.status}</span>`:''}<span class="to">${to}</span></div>
+    ${post}
+    ${isEdit ? `<textarea class="body" id="ed${q.id}">${esc(q.body)}</textarea>` : `<div class="body">${esc(q.body)}</div>`}
+    ${cards?`<div class="cards">${cards}</div>`:''}
+    <div class="why"><b>Why the machine drafted this:</b> ${esc(q.why)}</div>${share}${notes}
+    <div class="chips">${lintChips(q.lint)}</div>
+    ${done ? '' : `<div class="actions">
+      ${isEdit ? `<button class="btn go" data-save="${q.id}">Save edit</button><button class="btn no" data-cancel="${q.id}">Cancel</button>`
+        : `<button class="btn go" data-ok="${q.id}" ${q.lint&&q.lint.ok?'':'disabled title="Fix the linter problems first"'}>Approve</button>
+           <button class="btn ed" data-edit="${q.id}">Edit</button><button class="btn no" data-no="${q.id}">Reject</button>
+           ${q.stage==='FIND'&&q.kind==='public_reply'?`<span class="hint" style="font-size:12px;color:var(--cocoa)">On approve: copied for you to post by hand</span>`:''}`}
+    </div>`}
+  </div>`;
+}
+
+function render(){
+  if(!S) return;
+  $('#clock').textContent = 'Machine clock · ' + new Date(S.now).toUTCString().slice(0,22) + ' UTC';
+  $('#provider').textContent = 'AI: ' + (S.ops.provider==='mock' ? 'offline mock' : S.ops.provider);
+  $('#spend').textContent = `AI spend ₹${S.ops.ai_spend_inr.toFixed(2)} / ₹${S.ops.ai_cap_inr.toFixed(0)} cap`;
+  $('#minutes').textContent = `about ${S.ops.founder_minutes} min to clear`;
+  kpis(S.funnel, S.ops);
+  const all = S.queue.filter(q=>q.status!=='auto');
+  const tabs = [['pending','Waiting for you',all.filter(q=>q.status==='pending').length],['SEAT','Seat',null],['FIND','Find',null],['GROW','Keep & grow',null],['flag','Flagged',all.filter(q=>q.extra&&q.extra.flag).length],['done','Decided',null]];
+  $('#tabs').innerHTML = tabs.map(([k,l,n])=>`<span class="tab ${tab===k?'on':''}" data-tab="${k}">${l}${n!==null?' · '+n:''}</span>`).join('');
+  const clean = all.filter(q=>q.status==='pending'&&(q.stage==='SEAT'||q.stage==='GROW')&&q.lint&&q.lint.ok&&!(q.extra&&q.extra.flag)).length;
+  $('#bulk').innerHTML = clean ? `<button class="btn go" id="b-bulk">Approve ${clean} clean Seat / Keep &amp; grow messages</button> <span class="hint" style="font-size:12px;color:var(--cocoa)">Linter-passed, not flagged. Public replies and flagged items stay one by one.</span>` : '';
+  let list = all;
+  if(tab==='pending') list = all.filter(q=>q.status==='pending');
+  else if(tab==='flag') list = all.filter(q=>q.extra&&q.extra.flag);
+  else if(tab==='done') list = all.filter(q=>q.status!=='pending');
+  else list = all.filter(q=>q.stage===tab);
+  const ae = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('ed') ? document.activeElement.id : null;
+  const keep = {}; editing.forEach(id=>{ const t=$('#ed'+id); if(t) keep[id]=t.value; });
+  $('#queue').innerHTML = list.length ? list.map(itemHTML).join('') : `<div class="empty">Nothing waiting. The machine is quiet.</div>`;
+  Object.entries(keep).forEach(([id,v])=>{ const t=$('#ed'+id); if(t) t.value=v; });
+  if(ae && $('#'+ae)) $('#'+ae).focus();
+  const auto = S.queue.filter(q=>q.status==='auto');
+  $('#auto').innerHTML = auto.length ? auto.map(itemHTML).join('') : '<div class="empty">None yet.</div>';
+  if(S.last_event) $('#lastev').textContent = JSON.stringify(S.last_event, null, 1);
+  $('#log').innerHTML = S.log.map(r=>`<div class="row"><span class="tag ${r.tag}">${esc(r.tag.replace(/_/g,' '))}</span><span>${r.place_id?`<b>${esc(r.place_id)}</b> · `:''}${esc(r.message)}</span></div>`).join('') || '<div class="empty">No events yet. Press “Seed couples”.</div>';
+  $('#signals').innerHTML = S.signals.map(s=>`<div class="sig"><span><b>${esc(s.community)}</b> · ${esc(s.title)}<br><span style="color:var(--cocoa)">${esc(s.reason)}</span></span><span class="r ${s.route}">${esc(s.route.replace(/_/g,' '))}${s.score?' · '+s.score:''}</span></div>`).join('') || '<div class="empty">No signals yet.</div>';
+}
+
+async function refresh(){ try { S = await api('/api/state'); render(); } catch(e){} }
+
+document.addEventListener('click', async e => {
+  if(e.target.closest('#b-bulk')){ const r=await api('/api/queue/approve_clean',{}); toast(`Approved ${r.approved}. Each goes out at its recipient's local time.`); return refresh(); }
+  const t = e.target.closest('[data-tab],[data-ok],[data-no],[data-edit],[data-save],[data-cancel],[data-sim],[data-sc],[data-adv],#p-go');
+  if(!t) return;
+  const d = t.dataset;
+  if(d.tab){ tab = d.tab; render(); return; }
+  if(d.edit){ editing.add(+d.edit); render(); return; }
+  if(d.cancel){ editing.delete(+d.cancel); render(); return; }
+  if(d.save){ const v=$('#ed'+d.save).value; const r=await api(`/api/queue/${d.save}/edit`,{body:v}); editing.delete(+d.save); toast(r.lint&&r.lint.ok?'Saved. Linter passed.':'Saved, but the linter still has notes.'); return refresh(); }
+  if(d.ok){ const q=S.queue.find(x=>x.id==d.ok); const r=await api(`/api/queue/${d.ok}/approve`,{}); if(r.ok){ if(q&&q.stage==='FIND'){ try{ await navigator.clipboard.writeText(q.body);}catch(_){} toast('Approved. Copied, ready for you to post by hand.'); } else toast('Approved. It goes out at the recipient’s local time.'); } else toast(r.error); return refresh(); }
+  if(d.no){ await api(`/api/queue/${d.no}/reject`,{}); toast('Rejected. Nothing was sent.'); return refresh(); }
+  if(d.sim){ t.disabled=true; const r=await api('/api/sim/'+d.sim,{}); t.disabled=false; toast(d.sim==='live_find'?('Live sources: '+JSON.stringify(r)):'Done.'); return refresh(); }
+  if(d.sc){ t.disabled=true; await api('/api/sim/scenario/'+d.sc,{}); t.disabled=false; toast('Scenario '+d.sc+' ran. See the log.'); return refresh(); }
+  if(d.adv){ await api('/api/sim/advance',{hours:+d.adv}); toast('Clock moved forward '+d.adv+'h'); return refresh(); }
+  if(t.id==='p-go'){ const r=await api('/api/signals',{url:$('#p-url').value, community:$('#p-comm').value, title:$('#p-title').value, text:$('#p-text').value}); toast('Signal: '+(r.status||r.error)); return refresh(); }
+});
+refresh(); setInterval(()=>{ if(!editing.size) refresh(); }, 3000);
+</script>
+</body>
+</html>
