@@ -178,7 +178,7 @@ class TestApprovalAndDispatch(Base):
         self._nudge()
         clock.advance(30)
         scheduler.tick()
-        self.assertFalse(pipeline.OUTBOX.exists() and pipeline.OUTBOX.read_text().strip())
+        self.assertFalse(pipeline.OUTBOX.exists() and pipeline.OUTBOX.read_text(encoding="utf-8").strip())
 
     def test_approve_then_send_at_local_time(self):
         item = self._nudge()
@@ -274,7 +274,7 @@ class TestFind(Base):
         qid = find.make_carousel("second_seat")
         item = db.one("SELECT * FROM queue WHERE id = ?", (qid,))
         self.assertTrue(json.loads(item["lint"])["ok"])
-        svg = (config.ROOT / "web" / json.loads(item["extra"])["cards"][0].lstrip("/")).read_text()
+        svg = (config.ROOT / "web" / json.loads(item["extra"])["cards"][0].lstrip("/")).read_text(encoding="utf-8")
         self.assertIn("Pixelify Sans", svg)
         for hexcode in ("#F4E8D0", "#2B1E1C"):
             self.assertIn(hexcode, svg)

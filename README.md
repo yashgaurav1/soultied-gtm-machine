@@ -16,7 +16,7 @@ Nothing posts or sends on its own. Every draft goes to the **Founder Approval Da
 
 ## Run it in under 10 minutes
 
-You need **Python 3.10 or newer** and nothing else: no `pip install`, no database server, no Node.
+You need **Python 3.10 or newer**: no database server, no Node. **On Windows only**, run `python -m pip install tzdata` once, because Windows has no built-in time-zone database. `run.py` tells you if it's missing.
 
 ```bash
 git clone https://github.com/yashgaurav1/soultied-gtm-machine.git

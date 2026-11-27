@@ -14,7 +14,26 @@ import unittest
 from soultied import config, db, metrics
 
 
+def check_timezones() -> bool:
+    """Windows has no built-in time-zone database; Python needs the small 'tzdata' package there."""
+    try:
+        from zoneinfo import ZoneInfo
+        ZoneInfo("Asia/Kolkata")
+        return True
+    except Exception:
+        print("\n  Time-zone data is missing (normal on Windows). Run this once, then try again:\n\n"
+              "      python -m pip install tzdata\n")
+        return False
+
+
 def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")   # ₹ and pixel symbols on Windows consoles
+        except Exception:
+            pass
+    if not check_timezones():
+        return 1
     cmd = argv[1] if len(argv) > 1 else "serve"
     if cmd == "test":
         suite = unittest.defaultTestLoader.discover(str(config.ROOT / "tests"), top_level_dir=str(config.ROOT))
