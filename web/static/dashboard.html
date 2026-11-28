@@ -75,6 +75,8 @@ textarea.body { width: 100%; min-height: 130px; resize: vertical; }
 .tag { font-size: 11px; padding: 1px 5px; border: 2px solid var(--ink); align-self: start; text-align: center; background: var(--paper); }
 .tag.privacy_skip, .tag.lint_fail, .tag.lint_fallback, .tag.llm_timeout, .tag.do_not_engage, .tag.bad_event { background: var(--terracotta); color: var(--paper-light); }
 .tag.duplicate, .tag.out_of_order, .tag.no_offer, .tag.cancelled, .tag.skipped { background: var(--butter); }
+.tag.holdout { background: var(--starlight); color: var(--paper-light); }
+.tag.forgotten, .tag.retention { background: var(--ink); color: var(--paper-light); }
 .tag.async_switch, .tag.milestone, .tag.sent, .tag.approved { background: var(--sage); color: var(--paper-light); }
 .tag.scheduled, .tag.queued, .tag.published { background: var(--paper-light); }
 .ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -130,10 +132,15 @@ details summary { cursor: pointer; }
           <button class="btn" data-sc="2" id="b-s2">2 · Duplicate webhooks</button>
           <button class="btn" data-sc="3" id="b-s3">3 · Clocks never meet</button>
           <button class="btn" data-sc="4" id="b-s4">4 · AI goes off-brand</button>
+          <button class="btn" data-sim="week_two" id="b-wk2">5 · Replay week 2 (one goes quiet)</button>
           <button class="btn" data-sim="find" id="b-find">Find: score public posts</button>
           <button class="btn" data-sim="live_find" id="b-live">Find: fetch live (open APIs)</button>
           <button class="btn no full" data-sim="reset" id="b-reset">Reset demo data</button>
         </div>
+        <details style="margin-top:12px" id="forget-box"><summary>Privacy: forget a person (DPDP / GDPR request)</summary>
+          <div style="margin-top:8px;display:flex;gap:8px"><input class="f" id="f-user" placeholder="user id, e.g. usr_a1" style="margin:0">
+          <button class="btn dark" id="f-go">Forget</button></div>
+        </details>
       </div>
       <div class="box">
         <div class="sec-h"><h2>Last webhook in</h2><span class="hint">POST /webhook/events · Starter Pack JSON</span></div>
@@ -169,7 +176,8 @@ let S = null, tab = 'pending', editing = new Set();
 const KIND = {invite_preview:'Invite preview', waiting_nudge_6h:'Waiting room · +6h', waiting_nudge_24h:'Waiting room · +24h',
   waiting_nudge_48h:'Waiting room · +48h', ritual_first_letter:'First week · letter', ritual_movie_live:'First week · movie night',
   ritual_fire:'First week · day 3', ritual_async_plan:'First week · async plan', ritual_async_voice:'First week · voice note',
-  ritual_async_doodle:'First week · doodle', plus_offer:'Plus offer', win_back:'Quiet week', referral:'Couple invites couple',
+  ritual_async_doodle:'First week · doodle', ritual_week_one:'Week 2 · one week in', ritual_week_one_quiet:'Week 2 · one week in',
+  ritual_movie_two:'Week 2 · movie night two', ritual_async_week2:'Week 2 · voice-note swap', ritual_streak_save:'Week 2 · save the streak', plus_offer:'Plus offer', win_back:'Quiet week', referral:'Couple invites couple',
   public_reply:'Public reply draft', carousel:'Carousel draft'};
 const ORIGIN = {ai:'AI-adapted', template:'Approved template', fallback:'Fallback template · FLAGGED'};
 
@@ -181,9 +189,10 @@ async function api(path, body){ const r = await fetch(path, {method: body===unde
 function kpis(f, o){
   const t = [
     ['Rooms built', f.places_built], ['Second seat filled', f.seated], ['Filled within 72h', f.seated_72h],
-    ['Join rate', f.join_rate + '%'], ['Both back in week 2', f.wk2_both_back], ['Waiting for you', o.pending, true],
+    ['Join rate · machine vs control', (f.join_machine ?? '–') + '% vs ' + (f.join_control ?? '–') + '%'],
+    ['Both back in week 2', f.wk2_both_back], ['Waiting for you', o.pending, true],
     ['Blocked or caught', o.privacy_skips + o.duplicates + o.lint_catches + o.do_not_engage]];
-  $('#kpis').innerHTML = t.map(([l,n,h]) => `<div class="box kpi ${h?'hl':''}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  $('#kpis').innerHTML = t.map(([l,n,h]) => `<div class="box kpi ${h?'hl':''}"><div class="n" style="${String(n).length>7?'font-size:21px;line-height:1.45':''}">${n}</div><div class="l">${l}</div></div>`).join('');
 }
 
 function lintChips(l){
@@ -254,7 +263,7 @@ async function refresh(){ try { S = await api('/api/state'); render(); } catch(e
 
 document.addEventListener('click', async e => {
   if(e.target.closest('#b-bulk')){ const r=await api('/api/queue/approve_clean',{}); toast(`Approved ${r.approved}. Each goes out at its recipient's local time.`); return refresh(); }
-  const t = e.target.closest('[data-tab],[data-ok],[data-no],[data-edit],[data-save],[data-cancel],[data-sim],[data-sc],[data-adv],#p-go');
+  const t = e.target.closest('[data-tab],[data-ok],[data-no],[data-edit],[data-save],[data-cancel],[data-sim],[data-sc],[data-adv],#p-go,#f-go');
   if(!t) return;
   const d = t.dataset;
   if(d.tab){ tab = d.tab; render(); return; }
@@ -266,6 +275,7 @@ document.addEventListener('click', async e => {
   if(d.sim){ t.disabled=true; const r=await api('/api/sim/'+d.sim,{}); t.disabled=false; toast(d.sim==='live_find'?('Live sources: '+JSON.stringify(r)):'Done.'); return refresh(); }
   if(d.sc){ t.disabled=true; await api('/api/sim/scenario/'+d.sc,{}); t.disabled=false; toast('Scenario '+d.sc+' ran. See the log.'); return refresh(); }
   if(d.adv){ await api('/api/sim/advance',{hours:+d.adv}); toast('Clock moved forward '+d.adv+'h'); return refresh(); }
+  if(t.id==='f-go'){ const r=await api('/api/privacy/forget',{user_id:$('#f-user').value}); toast(r.ok?'Erased. Nothing about them remains.':(r.error||'Error')); return refresh(); }
   if(t.id==='p-go'){ const r=await api('/api/signals',{url:$('#p-url').value, community:$('#p-comm').value, title:$('#p-title').value, text:$('#p-text').value}); toast('Signal: '+(r.status||r.error)); return refresh(); }
 });
 refresh(); setInterval(()=>{ if(!editing.size) refresh(); }, 3000);

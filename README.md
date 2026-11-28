@@ -6,7 +6,7 @@ It does the repeatable marketing work for a one-founder product, with a person a
 
 | Stage | Status | What it does |
 |---|---|---|
-| **2 · SEAT** (deepest) | Built end to end | A warm invite preview based on why the couple came. Nudges to the person who built the room at +6h, +24h and +48h, stopped the moment the partner joins. A first-week ritual plan timed to when **both** partners are free, switching to async rituals when their clocks never meet. |
+| **2 · SEAT** (deepest) | Built end to end | A warm invite preview based on why the couple came. Nudges to the person who built the room at +6h, +24h and +48h, stopped the moment the partner joins. A first-week ritual plan timed to when **both** partners are free, switching to async rituals when their clocks never meet. A **week-2 bridge** (day-7 note, movie night two, streak-save when one partner goes quiet) for leak 2. A **10% control group** so the lift is measured, not assumed. |
 | **1 · FIND** | Built end to end | Scores public posts for intent. Never engages sensitive posts or posts from minors. Drafts helpful replies that follow each community's rules, with founder disclosure. Makes pixel carousels in the brand palette and Pixelify Sans. |
 | **3 · KEEP & GROW** | Live slice + mapped | A shared free-tier limit triggers one Plus offer, priced by country in code. Also a gentle quiet-week hello, and a couple-to-couple invite after a 7-day streak. |
 
@@ -104,6 +104,7 @@ Plain code handles timing, time zones, consent, idempotency, pricing and frequen
   - Reddit retired RSS on 13 Nov 2026 and needs a commercial agreement for API use, so the machine never fetches Reddit by itself. The founder pastes threads they found, and posts replies by hand, as themselves.
   - Rules are set per community: some get a helpful-only reply, and no reply carries a link.
 - **Do not engage.** Breakups, grief, self-harm and anyone who might be under 18 get no reply draft at all.
+- **Right to be forgotten.** `POST /api/privacy/forget` (and a dashboard button) erases a person everywhere: profile, events, activity, jobs, drafts and the outbox copy. Raw data expires after 90 days (`RETENTION_DAYS`).
 - **Minimum data.** Only mock IDs, time zone, country and consent are stored. Text sent to the AI is scrubbed of IDs, emails, phone numbers and usernames first. This follows data minimisation under the DPDP Act and GDPR.
 - **Honesty.** Aanya and Rohan are labelled as Soultied's made-up demo couple. The linter blocks fake testimonials. Pixel art is template-made, and the dashboard reminds the founder to tick a platform's AI label when one applies.
 
@@ -166,7 +167,7 @@ Every user number in the case is illustrative. Prices and features are real as o
 ## Submission pack
 
 - **Deck (10 slides):** Soultied Slides artifact, exported as `Soultied_TeamSynarkaCore_Deck.pdf`
-- **Demo video:** `soultied-demo-draft.mp4` (4:08, captioned run of this dashboard). The voice-over script is in `docs/demo_script.md`.
+- **Demo video:** `Soultied_Demo_TeamSynarkaCore.mp4` (4:38, captioned run of this dashboard). The voice-over script is in `docs/demo_script.md`.
 - **Run sheet:** `docs/run_sheet.md`, plus a print-ready one-page `docs/run_sheet.pdf`
 - **Funnel model and stage map:** `docs/funnel_model.md`, `docs/stage_map.md`
 - **Screenshots:** `docs/screenshots/`

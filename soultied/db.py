@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS places (
   source TEXT, channel TEXT, country TEXT,
   created_at TEXT, invite_shared_at TEXT, seated_at TEXT, plus_at TEXT,
   plan_mode TEXT,                           -- live | async
-  wk2_both_back INTEGER DEFAULT 0
+  wk2_both_back INTEGER DEFAULT 0,
+  holdout INTEGER DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS users (
   user_id TEXT PRIMARY KEY, place_id TEXT, role TEXT,
@@ -80,7 +81,15 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
             _conn.row_factory = sqlite3.Row
             _conn.execute("PRAGMA journal_mode=WAL")
             _conn.executescript(_SCHEMA)
+            _migrate(_conn)
         return _conn
+
+
+def _migrate(c: sqlite3.Connection) -> None:
+    """Add columns that newer versions need to a database made by an older version."""
+    cols = {r[1] for r in c.execute("PRAGMA table_info(places)")}
+    if "holdout" not in cols:
+        c.execute("ALTER TABLE places ADD COLUMN holdout INTEGER DEFAULT 0")
 
 
 def use(path: str | Path) -> None:

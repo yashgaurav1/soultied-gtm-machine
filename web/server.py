@@ -89,6 +89,10 @@ class Handler(BaseHTTPRequestHandler):
             scheduler.tick()
             return self._send(200, res if isinstance(body, list) else res[0])
 
+        if path == "/api/privacy/forget":     # DPDP / GDPR erasure request
+            from soultied import privacy
+            return self._send(200, privacy.forget((body.get("user_id") or "").strip()))
+
         if path == "/api/queue/approve_clean":
             return self._send(200, pipeline.approve_clean())
 
@@ -117,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
             if act == "advance":
                 r = clock.advance_ticking(float(body.get("hours", 6)))
                 return self._send(200, {"now": clock.iso(clock.now()), **r})
+            if act == "week_two":
+                return self._send(200, sim.week_two())
             if act == "find":
                 return self._send(200, sim.find_demo())
             if act == "live_find":

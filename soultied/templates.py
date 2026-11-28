@@ -84,6 +84,17 @@ RITUAL = {
                    "open the day's letter whenever it suits, leave a voice note on the wall, and add a doodle for them to wake up to."),
     "async_voice": ("push", "Leave a voice note",
                     "A ten-second voice note on the wall is a nice thing to wake up to. They'll hear it on their morning."),
+    # week-2 bridge: the second leak is couples who don't come back together in week 2
+    "week_one": ("push", "One week on the same couch",
+                 "One week on the same couch. The fire (it grows each day you both show up) is at day {streak}. Today's letter is a longer one."),
+    "week_one_quiet": ("push", "One week on the same couch",
+                       "One week on the same couch. Today's letter is a longer one, if you both have a few minutes."),
+    "movie_two": ("push", "Movie night number two?",
+                  "Movie night number two? You're both free {local_time}."),
+    "async_week2": ("push", "Week two, two clocks",
+                    "A week-two idea: swap voice notes. Record one before bed and they'll hear it with their morning."),
+    "streak_save": ("push", "Keep the fire going",
+                    "Your person was in the room today. The fire grows each day you both show up, and one tap on today's letter keeps it going."),
     "async_doodle": ("push", "A doodle for later",
                      "Draw something small on the wall. It'll be the first thing they see when they open the room."),
 }

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["SOULTIED_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
-from soultied import clock, config, db, events, find, linter, llm, pipeline, scheduler, templates as T, tz  # noqa: E402
+from soultied import clock, config, db, events, find, linter, llm, metrics, pipeline, privacy, scheduler, seat, templates as T, tz  # noqa: E402
 from sim import simulator as sim  # noqa: E402
 
 UTC = timezone.utc
@@ -23,6 +23,7 @@ def ev(event, place, user, country="IN", tzname="Asia/Kolkata", consent=None, at
 class Base(unittest.TestCase):
     def setUp(self):
         config.LLM_PROVIDER = "mock"      # tests never call a live AI, even with a key in .env
+        config.HOLDOUT_PCT = 0            # control group tested on its own below
         db.use(":memory:")
         llm.FAULTS.clear()
         if pipeline.OUTBOX.exists():
@@ -70,7 +71,7 @@ class TestLinter(Base):
             body = body.format(source_tip=T.SOURCE_TIP["reddit"], share=T.SHARE_TEXT["default"].format(link="soultied.app/j/x"))
             self.assertTrue(linter.lint(body, "email").ok, h)
         for k, (_c, _t, body) in T.RITUAL.items():
-            self.assertTrue(linter.lint(body.format(local_time="Sat 8:30 PM"), "email").ok, k)
+            self.assertTrue(linter.lint(body.format(local_time="Sat 8:30 PM", streak=5), "email").ok, k)
         for limit in T.LIMIT_COPY:
             for country in ("IN", "US"):
                 _c, _t, body = T.plus_offer(limit, country)
@@ -362,3 +363,62 @@ class TestCutOffReplies(Base):
             self.assertIn("$3.99", d["text"])
         finally:
             llm._post, config.LLM_PROVIDER = orig
+
+
+class TestWeekTwoAndControl(Base):
+    def _seat(self, pid, tz_a="Asia/Kolkata", tz_b="America/New_York"):
+        events.ingest(ev("place_created", pid, pid + "_1", tzname=tz_a, at=clock.now() - timedelta(minutes=30)))
+        return events.ingest(ev("partner_joined", pid, pid + "_2", "US", tz_b))
+
+    def test_week_two_bridge_is_planned(self):
+        self._seat("plc_wk")
+        kinds = {j["kind"] for j in db.q("SELECT kind FROM jobs WHERE place_id = 'plc_wk' AND status = 'pending'")}
+        self.assertIn("ritual_week_one", kinds)
+        self.assertIn("ritual_movie_two", kinds)
+
+    def test_streak_save_only_when_one_partner_is_missing(self):
+        self._seat("plc_ss")
+        clock.advance(72)
+        events.ingest(ev("letter_opened", "plc_ss", "plc_ss_1"))
+        job = db.one("SELECT * FROM jobs WHERE kind = 'ritual_streak_save' AND user_id = 'plc_ss_2'")
+        self.assertIsNotNone(job)
+        events.ingest(ev("letter_opened", "plc_ss", "plc_ss_2", "US", "America/New_York"))  # they showed up
+        clock.set_now(clock.parse(job["due_at"]) + timedelta(minutes=1))
+        scheduler.tick()
+        self.assertEqual(self.queue(kind="ritual_streak_save"), [])
+
+    def test_control_group_gets_no_nudges_and_lift_is_measured(self):
+        config.HOLDOUT_PCT = 100
+        events.ingest(ev("place_created", "plc_ctl", "usr_ctl", at=clock.now() - timedelta(hours=6, minutes=1)))
+        scheduler.tick()
+        self.assertEqual(self.queue(kind="waiting_nudge_6h"), [])
+        self.assertTrue(self.logs("holdout"))
+        config.HOLDOUT_PCT = 0
+        events.ingest(ev("place_created", "plc_tr", "usr_tr"))
+        events.ingest(ev("partner_joined", "plc_tr", "usr_tr2", "US", "America/New_York"))
+        f = metrics.funnel()
+        self.assertEqual((f["join_machine"], f["join_control"]), (100.0, 0.0))
+
+    def test_holdout_split_is_about_ten_percent(self):
+        config.HOLDOUT_PCT = 10
+        share = sum(seat.in_holdout(f"plc_{i:05d}") for i in range(5000)) / 5000
+        self.assertTrue(0.08 < share < 0.12, share)
+
+
+class TestPrivacy(Base):
+    def test_forget_erases_a_person_everywhere(self):
+        events.ingest(ev("place_created", "plc_fg", "usr_fg", at=clock.now() - timedelta(hours=6, minutes=1)))
+        scheduler.tick()
+        r = privacy.forget("usr_fg")
+        self.assertTrue(r["ok"])
+        for table in ("users", "events", "activity", "jobs"):
+            self.assertEqual(db.q(f"SELECT * FROM {table} WHERE user_id = 'usr_fg'"), [], table)
+        self.assertEqual(db.q("SELECT * FROM queue WHERE user_id = 'usr_fg'"), [])
+        self.assertIsNone(db.one("SELECT owner_id FROM places WHERE place_id = 'plc_fg'")["owner_id"])
+        self.assertTrue(self.logs("forgotten"))
+
+    def test_old_data_expires(self):
+        events.ingest(ev("signed_up", "plc_old", "usr_old"))
+        clock.advance(24 * (config.RETENTION_DAYS + 1))
+        privacy.purge_old(force=True)
+        self.assertEqual(db.q("SELECT * FROM events WHERE user_id = 'usr_old'"), [])

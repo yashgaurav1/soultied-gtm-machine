@@ -52,7 +52,12 @@ def seed() -> dict:
     # 4 · Product Hunt, Toronto <-> Chicago. Joins after 30h.
     send(ev("place_created", n, "plc_d4tor0", "usr_d1", "CA", "America/Toronto", "product_hunt", "email", EMAIL))
     later(ev("partner_joined", n + timedelta(hours=30), "plc_d4tor0", "usr_d2", "US", "America/Chicago", "product_hunt", "email", YES))
-    out["couples"] = 4
+    # 8 · Control group (10% of rooms by a fixed hash): product only, no nudges, to measure lift.
+    send(ev("place_created", n, "plc_h2ctl", "usr_h2", "IN", "Asia/Kolkata", "reddit", "whatsapp", YES))
+    send(ev("place_created", n, "plc_h3ctl", "usr_h3", "US", "America/New_York", "search", "imessage", YES))
+    later(ev("partner_joined", n + timedelta(hours=40), "plc_h3ctl", "usr_h3b", "UK", "Europe/London", "search", "imessage", YES))
+    send(ev("place_created", n, "plc_h9ctl", "usr_h9", "UK", "Europe/London", "instagram", "instagram", YES))
+    out["couples"] = 7
     out.update(story_grow())
     scheduler.tick()
     return out
@@ -63,15 +68,15 @@ def story_grow() -> dict:
     n = clock.now().replace(microsecond=0)
     # 5 · Chicago <-> London, 10 days in, both active daily, 4th movie night -> Plus offer in $.
     start = n - timedelta(days=10)
-    send(ev("place_created", start, "plc_e5chi0", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
-    send(ev("partner_joined", start + timedelta(hours=1), "plc_e5chi0", "usr_e2", "UK", "Europe/London", "direct", "imessage", YES))
+    send(ev("place_created", start, "plc_e5chi1", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
+    send(ev("partner_joined", start + timedelta(hours=1), "plc_e5chi1", "usr_e2", "UK", "Europe/London", "direct", "imessage", YES))
     for d in range(10):
         day = start + timedelta(days=d, hours=14)
-        send(ev("letter_opened", day, "plc_e5chi0", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
-        send(ev("letter_opened", day + timedelta(hours=1), "plc_e5chi0", "usr_e2", "UK", "Europe/London", "direct", "imessage", YES))
+        send(ev("letter_opened", day, "plc_e5chi1", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
+        send(ev("letter_opened", day + timedelta(hours=1), "plc_e5chi1", "usr_e2", "UK", "Europe/London", "direct", "imessage", YES))
     for d in (2, 5, 7, 9):
-        send(ev("movie_night", start + timedelta(days=d, hours=15), "plc_e5chi0", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
-    send(ev("limit_reached", n - timedelta(minutes=5), "plc_e5chi0", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES,
+        send(ev("movie_night", start + timedelta(days=d, hours=15), "plc_e5chi1", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES))
+    send(ev("limit_reached", n - timedelta(minutes=5), "plc_e5chi1", "usr_e1", "US", "America/Chicago", "direct", "imessage", YES,
             detail={"limit": "movie_nights"}))
     # 6 · Delhi <-> Bengaluru, 5 days in, finished the free escape room -> Plus offer in ₹.
     s6 = n - timedelta(days=5)
@@ -129,6 +134,22 @@ def scenario(k: int) -> dict:
         llm.FAULTS.clear()
         return {"scenario": "llm_offbrand_and_timeout"}
     raise ValueError("scenario must be 1-4")
+
+
+def week_two() -> dict:
+    """Replay a couple through week 2: one partner keeps showing up, the other goes quiet."""
+    n = clock.now().replace(microsecond=0)
+    pid = "plc_w2ldn0"
+    send(ev("place_created", n - timedelta(minutes=40), pid, "usr_w1", "UK", "Europe/London", "reddit", "whatsapp", YES))
+    send(ev("partner_joined", n - timedelta(minutes=30), pid, "usr_w2", "IN", "Asia/Kolkata", "reddit", "whatsapp", YES))
+    for day in range(1, 9):   # both show up for 3 days, then only one keeps coming
+        clock.advance_ticking(24, step_min=60)
+        t = clock.now()
+        send(ev("letter_opened", t, pid, "usr_w1", "UK", "Europe/London", "reddit", "whatsapp", YES))
+        if day <= 3:
+            send(ev("letter_opened", t + timedelta(minutes=30), pid, "usr_w2", "IN", "Asia/Kolkata", "reddit", "whatsapp", YES))
+    clock.advance_ticking(12, step_min=60)
+    return {"scenario": "week_two", "place": pid}
 
 
 def find_demo() -> dict:

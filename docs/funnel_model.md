@@ -60,9 +60,14 @@ Lever assumptions `[Assumed]`:
 | SEAT | Both partners active on days 3 to 7 (an early sign of week-2 return) | Live plan vs async plan cohorts |
 | FIND | Sign-ups per approved reply, and second-seat rate by source | Is the reply channel bringing Reddit-like couples (49%)? |
 | GROW | Plus offers sent to couples who hit a shared limit, and starts within 7 days | Converting at the shared moment vs the 7.2% baseline |
+| All | **Machine vs control** second-seat and week-2 rates (10% control group, no nudges) | The causal lift, live on the dashboard |
 | Ops | Approval-queue minutes per day, linter catch rate, AI ₹ per approved message | Stays under 15 min/day and ₹800/month |
 
 ## Market evidence
+
+- **Students abroad, worldwide.** UNESCO counts about 6.9M internationally mobile students (2023), up from 2.1M in 2000, and projects about 9M by 2030. More than 46% of those in OECD countries study in Australia, Canada, the UK or the US, and 58% come from Asia. These are the corridors the two-clock engine is built for.
+- **How common long distance is.** A campus probability survey of 2,075 students in the *Journal of American College Health* found 34.2% of romantically involved students were long-distance `[Verify with Source]`. An emerging-adults sample found 36.5%.
+- **Rough size of the window `[Assumed]`.** 6.9M students abroad × 40% in a relationship × half leaving a partner behind ≈ **1.4M couples a year** start apart around study abroad alone. That's before job moves, visa waits and couples who met online.
 
 - **Indian students abroad.** The Ministry of External Affairs reported over 1.8 million Indian students studying abroad across 153 countries in 2025, while university enrolments fell 5.7%. This is the IN ↔ US/UK/CA/AU corridor the time-zone engine is built for. `[Verify with Source: MEA Parliament reply, Dec 2025]`
 - **The case's US figures.** About 14 million people in long-distance relationships (2005 and 2015) and 75% of engaged couples have been long-distance at some point. These are old and US-only. We found no recent peer-reviewed global prevalence figure. Blog statistics were left out on purpose. `[Verify with Source]`

@@ -5,7 +5,7 @@ import json
 import threading
 import time
 
-from . import clock, db, events, grow, pipeline, seat
+from . import clock, db, events, grow, pipeline, privacy, seat
 from .clock import log
 
 JOBS = {
@@ -18,6 +18,10 @@ JOBS = {
     "ritual_async_plan": seat.job_ritual,
     "ritual_async_voice": seat.job_ritual,
     "ritual_async_doodle": seat.job_ritual,
+    "ritual_week_one": seat.job_ritual,
+    "ritual_movie_two": seat.job_ritual,
+    "ritual_async_week2": seat.job_ritual,
+    "ritual_streak_save": seat.job_ritual,
     "referral": grow.job_referral,
     # simulator: a future event that "arrives" when the clock reaches it
     "sim_event": lambda job: events.ingest(json.loads(job["data"])),
@@ -42,6 +46,7 @@ def tick() -> dict:
             except Exception as e:  # one bad job never stops the machine
                 log("error", "job_error", f"{job['kind']} failed: {type(e).__name__}: {e}", job["place_id"])
         sent = pipeline.deliver_due()
+        privacy.purge_old()
         return {"jobs_run": ran, "sent": sent}
 
 

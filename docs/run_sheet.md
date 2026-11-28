@@ -10,10 +10,13 @@
 | Every 30 s | Worker drafts due nudges and rituals, then sends **approved** messages at the recipient's local time (09:00–22:00) | Machine |
 | +6h / +24h / +48h after `place_created` | Waiting-room nudge to the builder. Cancelled the moment the partner joins. | Machine drafts, **you approve** |
 | `partner_joined` | First-week plan in both partners' shared free time, or an async plan | Machine drafts, **you approve** |
+| Days 7–14 | Week-2 bridge: a one-week note, movie night two, and up to 2 streak-saves if one partner goes quiet | Machine drafts, **you approve** |
+| Every new room | 10% go to a **control group** (product only, no nudges), so the dashboard shows real lift | Machine |
 | `limit_reached` (both seats filled, both active) | One Plus offer, priced by country, with a 14-day cooldown | Machine drafts, **you approve** |
 | Daily, 08:00 IST (cron: `python run.py live-find`) | Pulls open-API public posts and scores them. Paste Reddit threads you find yourself. | Machine scores, **you decide** |
 | Mondays | Two pixel carousel drafts | Machine drafts, **you upload** |
 | 1st of the month | AI spend counter resets (hard cap ₹800) | Machine |
+| Hourly | Data older than 90 days expires. A **forget-me** request erases a person at once | Machine |
 
 ## What you do: about 2.5 hours a week
 
@@ -23,13 +26,13 @@
 | Decide about 4 **flagged** drafts a day one by one (fallbacks, linter notes) | Weekdays | 3 min/day |
 | Review about 15 public replies and **post them by hand**, as yourself | Twice a week | 60 min/week |
 | Approve and upload 2 carousels | Monday | 10 min |
-| Sunday review: seat ≤72h, week-2 return, Plus starts, AI spend | Sunday | 30 min |
+| Sunday review: seat ≤72h and week-2 return (machine vs control), Plus starts, AI spend | Sunday | 30 min |
 
 ## Monthly cost
 
 | Item | ₹ | $ |
 |---|---|---|
-| AI: Gemini Flash-Lite class or Claude Haiku 5.5, about 3M input + 0.4M output tokens | 40 | 0.50 |
+| AI: Gemini Flash-Lite class (production) or Claude Haiku 5.5, about 3M input + 0.4M output tokens | 40 | 0.50 |
 | AI headroom, hard capped in code | up to 760 | up to 9 |
 | VPS (₹0 on a laptop) `[Verify with Source]` | 450 | 5.30 |
 | SQLite, worker, dashboard, email free tier, web push, open APIs | 0 | 0 |

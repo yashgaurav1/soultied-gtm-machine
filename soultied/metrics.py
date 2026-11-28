@@ -18,7 +18,15 @@ def funnel() -> dict:
     wk2 = sum(1 for p in places if p["wk2_both_back"])
     plus = sum(1 for p in places if p["status"] == "plus")
     async_n = sum(1 for p in places if p["plan_mode"] == "async")
+    def rate(rows):
+        if not rows:
+            return None
+        return round(100 * sum(1 for p in rows if p["partner_id"] and p["status"] != "waiting") / len(rows), 1)
+    machine = [p for p in places if not p.get("holdout")]
+    control = [p for p in places if p.get("holdout")]
     return {"places_built": built, "seated": len(seated), "seated_72h": within72,
+            "join_machine": rate(machine), "join_control": rate(control),
+            "n_machine": len(machine), "n_control": len(control),
             "join_rate": round(100 * len(seated) / built, 1) if built else 0.0,
             "wk2_both_back": wk2, "plus": plus, "async_plans": async_n}
 

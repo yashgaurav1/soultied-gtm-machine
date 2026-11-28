@@ -45,10 +45,16 @@ LLM_MONTHLY_CAP_INR = float(os.environ.get("LLM_MONTHLY_CAP_INR", "800"))
 USD_INR = float(os.environ.get("USD_INR", "85"))
 # Paid-tier list prices per 1M tokens (USD). Free tier costs 0 but we meter as if paid.
 PRICE_PER_MTOK = {
-    "gemini": (0.10, 0.40),   # [Verify with Source] Flash-Lite class pricing
+    # [Verify with Source] Gemini list prices change; Flash-Lite class is the production pick.
+    "gemini": (0.10, 0.40) if "lite" in GEMINI_MODEL else (0.50, 3.00),
     "claude": (0.10, 0.50),   # Claude Haiku 5.5, prompts < 100k tokens
     "mock": (0.0, 0.0),
 }
+
+# Control group: this share of new rooms gets the product but no nudges or rituals,
+# so the dashboard can show the lift the machine causes (not just what happened anyway).
+HOLDOUT_PCT = int(os.environ.get("HOLDOUT_PCT", "10"))
+RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "90"))
 
 # --- brand (Starter Pack, case PDF p.11) ---------------------------------------
 PALETTE = {
